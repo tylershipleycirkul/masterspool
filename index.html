@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Masters Pool 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green-deep:   #0a1a0c;
+  --green-dark:   #111f14;
+  --green-mid:    #162a19;
+  --green-border: #1e3822;
+  --green-accent: #2d5431;
+  --gold:         #c9a84c;
+  --gold-dim:     #8a6e2a;
+  --gold-glow:    rgba(201,168,76,0.18);
+  --cream:        #ede8d8;
+  --cream-dim:    #a09880;
+  --red:          #e05555;
+  --blue-score:   #5ba3d9;
+  --gray-out:     #3a4a3c;
+  --gray-text:    #4a5e4d;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--green-deep);
+  color: var(--cream);
+  font-family: 'Outfit', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── BACKGROUND TEXTURE ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 10%, rgba(201,168,76,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 10% 90%, rgba(45,84,49,0.3) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── HEADER ── */
+.header {
+  position: relative; z-index: 10;
+  padding: 28px 32px 22px;
+  background: linear-gradient(180deg, rgba(10,26,12,0.95) 0%, transparent 100%);
+  border-bottom: 1px solid var(--green-border);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.header-left h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(28px, 5vw, 46px);
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  letter-spacing: 0.5px;
+}
+
+.header-left .subtitle {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--green-accent);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 5px;
+}
+
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--green-mid);
+  border: 1px solid var(--green-border);
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--cream-dim);
+}
+.status-pill.live { border-color: var(--gold-dim); color: var(--gold); }
+.status-pill.pre  { border-color: #3a5a3c; }
+
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--gray-out);
+  flex-shrink: 0;
+}
+.dot.live { background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: blink 2s infinite; }
+.dot.pre  { background: var(--gold); }
+.dot.err  { background: var(--red); }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.refresh-btn {
+  background: none;
+  border: 1px solid var(--green-border);
+  color: var(--cream-dim);
+  padding: 5px 14px;
+  border-radius: 4px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  transition: all .2s;
+  letter-spacing: 1px;
+}
+.refresh-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+/* ── TABS ── */
+.tabs {
+  position: relative; z-index: 10;
+  display: flex;
+  gap: 0;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--green-border);
+  background: var(--green-deep);
+}
+
+.tab {
+  padding: 14px 24px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gray-text);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all .2s;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--cream-dim); }
+.tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* ── MAIN CONTENT ── */
+.content {
+  position: relative; z-index: 5;
+  padding: 24px 32px;
+}
+
+.pane { display: none; }
+.pane.active { display: block; }
+
+/* ── POOL GRID ── */
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+/* ── POOL CARD ── */
+.pool-card {
+  background: var(--green-dark);
+  border: 1px solid var(--green-border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+  animation: fadeUp .4s ease both;
+}
+.pool-card:hover { border-color: var(--green-accent); }
+.pool-card.is-leader {
+  border-color: var(--gold-dim);
+  box-shadow: 0 0 24px var(--gold-glow), inset 0 0 0 1px rgba(201,168,76,0.08);
+}
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.card-header {
+  background: var(--green-mid);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--green-border);
+  position: relative;
+}
+
+.leader-crown {
+  position: absolute;
+  left: -1px; top: -1px;
+  background: var(--gold);
+  color: var(--green-deep);
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 1px;
+  padding: 2px 8px;
+  border-radius: 0 0 6px 0;
+  font-weight: 700;
+}
+
+.owner-rank {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--gray-text);
+  margin-right: 6px;
+}
+.owner-rank.r1 { color: var(--gold); }
+.owner-rank.r2 { color: #c0c0c0; }
+.owner-rank.r3 { color: #cd7f32; }
+
+.owner-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--cream);
+}
+
+.owner-total {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* ── PLAYER ROWS ── */
+.players-list { padding: 4px 0; }
+
+.player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(30,56,34,0.5);
+  transition: background .15s;
+  position: relative;
+}
+.player-row:last-child { border-bottom: none; }
+.player-row:hover { background: rgba(45,84,49,0.15); }
+
+.player-row.benched {
+  opacity: 0.38;
+}
+.player-row.benched .player-name { color: var(--gray-text); }
+
+.bench-label {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 1px;
+  color: var(--gray-text);
+  border: 1px solid var(--green-border);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.player-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #b8ccba;
+}
+
+.player-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-thru {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--gray-text);
+}
+
+.player-score {
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 42px;
+  text-align: right;
+}
+
+.badge {
+  font-size: 9px;
+  font-family: 'Space Mono', monospace;
+  border-radius: 3px;
+  padding: 2px 5px;
+}
+.badge.cut { background: rgba(224,85,85,0.15); color: #e05555; border: 1px solid rgba(224,85,85,0.25); }
+.badge.wd  { background: rgba(100,100,100,0.15); color: #888; border: 1px solid #333; }
+
+/* Score colors */
+.under { color: #4ade80; }
+.over  { color: var(--red); }
+.even  { color: var(--cream-dim); }
+.dash  { color: var(--gray-text); }
+
+/* ── POWER RANKINGS ── */
+.power-section { max-width: 820px; margin: 0 auto; }
+
+.power-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.power-subtitle {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--gray-text);
+  letter-spacing: 2px;
+  margin-bottom: 24px;
+}
+
+.power-list { display: flex; flex-direction: column; gap: 10px; }
+
+.power-row {
+  background: var(--green-dark);
+  border: 1px solid var(--green-border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  animation: fadeUp .35s ease both;
+  transition: border-color .2s;
+}
+.power-row:hover { border-color: var(--green-accent); }
+.power-row.p1 { border-color: var(--gold-dim); box-shadow: 0 0 20px var(--gold-glow); }
+.power-row.p2 { border-color: #5a5a5a; }
+.power-row.p3 { border-color: #6b4c1e; }
+
+.power-rank-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--green-border);
+  width: 44px;
+  flex-shrink: 0;
+  text-align: center;
+  line-height: 1;
+}
+.power-row.p1 .power-rank-num { color: var(--gold); }
+.power-row.p2 .power-rank-num { color: #c0c0c0; }
+.power-row.p3 .power-rank-num { color: #cd7f32; }
+
+.power-info { flex: 1; }
+
+.power-owner {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--cream);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.power-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.power-player-chip {
+  font-size: 11px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--green-mid);
+  border: 1px solid var(--green-border);
+  color: #8aaa8c;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.power-player-chip .chip-score {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+}
+.power-player-chip.counting { background: rgba(16,38,18,0.9); border-color: #2e5530; color: #b8ccba; }
+.power-player-chip.benched { opacity: 0.4; }
+
+.power-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.power-total {
+  font-family: 'Space Mono', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.power-trend {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--gray-text);
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+/* ── MOVE INDICATOR ── */
+.move-badge {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.move-up   { background: rgba(74,222,128,0.12); color: #4ade80; }
+.move-down { background: rgba(224,85,85,0.12);  color: var(--red); }
+.move-same { background: rgba(100,100,100,0.1); color: var(--gray-text); }
+
+/* ── LOADING ── */
+.loading {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 320px; gap: 16px;
+  color: var(--gray-text);
+}
+.spinner {
+  width: 36px; height: 36px;
+  border: 2px solid var(--green-border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── PRE-TOURNAMENT ── */
+.pre-card {
+  background: var(--green-mid);
+  border: 1px solid var(--green-border);
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.pre-card .big-date {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+.pre-card .big-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--gray-text);
+  margin-top: 8px;
+}
+.pre-card .countdown {
+  margin-top: 16px;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  color: var(--cream-dim);
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--green-deep); }
+::-webkit-scrollbar-thumb { background: var(--green-border); border-radius: 3px; }
+
+@media (max-width: 600px) {
+  .content { padding: 16px; }
+  .header  { padding: 18px 16px 14px; }
+  .tabs    { padding: 0 16px; }
+  .tab     { padding: 12px 14px; font-size: 10px; }
+  .power-row { flex-wrap: wrap; }
+  .power-rank-num { font-size: 28px; width: 34px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>⛳ Masters Pool 2026</h1>
+    <div class="subtitle">Augusta National · April 9–12</div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill" id="statusPill">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusText">Loading...</span>
+    </div>
+    <button class="refresh-btn" onclick="loadScores()">↻ REFRESH</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('pool', this)">Pool Standings</div>
+  <div class="tab" onclick="switchTab('power', this)">Power Rankings</div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+  <!-- POOL PANE -->
+  <div class="pane active" id="pane-pool">
+    <div class="loading" id="loadingPool">
+      <div class="spinner"></div>
+      <span style="font-family:'Space Mono',monospace;font-size:12px;letter-spacing:1px;">FETCHING SCORES...</span>
+    </div>
+    <div class="pool-grid" id="poolGrid" style="display:none;"></div>
+  </div>
+
+  <!-- POWER PANE -->
+  <div class="pane" id="pane-power">
+    <div class="power-section">
+      <div class="power-title">Power Rankings</div>
+      <div class="power-subtitle">TOP 3 SCORE COUNTS · WORST PLAYER BENCHED</div>
+      <div class="power-list" id="powerList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+var POOL = [
+  { owner:"Wes",     players:["Scottie Scheffler","Matt Fitzpatrick","Russell Henley","Nicolai Hojgaard"] },
+  { owner:"Akshay",  players:["Rory McIlroy","Akshay Bhatia","Viktor Hovland","Sungjae Im"] },
+  { owner:"Brian",   players:["Brooks Koepka","Si Woo Kim","Bubba Watson","Keegan Bradley"] },
+  { owner:"Preston", players:["Jon Rahm","Max Homa","Jordan Spieth","Jason Day"] },
+  { owner:"Sean",    players:["Cameron Young","Corey Conners","J.J. Spaun","Min Woo Lee"] },
+  { owner:"Tyler",   players:["Bryson DeChambeau","Tommy Fleetwood","Patrick Reed","Justin Thomas"] },
+  { owner:"Spence",  players:["Ludvig Aberg","Hideki Matsuyama","Tyrrell Hatton","Shane Lowry"] },
+  { owner:"Diego",   players:["Xander Schauffele","Justin Rose","Chris Gotterup","Harris English"] },
+  { owner:"Matt",    players:["Collin Morikawa","Patrick Cantlay","Robert MacIntyre","Gary Woodland"] },
+];
+
+var ALIASES = {
+  'nicolai hojgaard': ['nicolai hojgaard','nicolai højgaard'],
+  'min woo lee': ['min woo lee','min-woo lee'],
+  'jj spaun': ['j.j. spaun','jj spaun','j j spaun'],
+  'si woo kim': ['si woo kim','si-woo kim'],
+  'ludvig aberg': ['ludvig aberg','ludvig åberg'],
+};
+
+var playerScores = {};
+var isLive = false;
+var lastPowerRanks = null; // for move indicators
+
+function normalizeName(n) {
+  return n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z\s]/g,'').trim();
+}
+function normalizeKey(name) {
+  var n = normalizeName(name);
+  for (var key in ALIASES) {
+    var vs = ALIASES[key];
+    for (var i=0;i<vs.length;i++) { if (normalizeName(vs[i])===n) return normalizeName(key); }
+  }
+  return n;
+}
+function parseScore(raw) {
+  if (raw===null||raw===undefined) return null;
+  if (raw==='E'||raw==='Even') return 0;
+  if (typeof raw==='string') {
+    raw=raw.trim().replace('−','-').replace('–','-');
+    if (raw==='E') return 0;
+    var n=parseInt(raw,10); return isNaN(n)?null:n;
+  }
+  return typeof raw==='number'?raw:null;
+}
+
+// ── FETCH (client-side fallback for when not in Apps Script) ──
+function loadScores() {
+  setStatus('loading','LOADING...');
+  // Try google.script.run first (Apps Script env), else fallback to direct API
+  if (typeof google !== 'undefined' && google.script) {
+    google.script.run
+      .withSuccessHandler(onScoresLoaded)
+      .withFailureHandler(onScoresFailed)
+      .getScores();
+  } else {
+    fetchDirect();
+  }
+}
+
+function fetchDirect() {
+  // Direct ESPN fetch (works outside Apps Script)
+  fetch('https://site.api.espn.com/apis/site/v2/sports/golf/pga/scoreboard')
+    .then(function(r){ return r.json(); })
+    .then(function(data) {
+      var events = data.events || [];
+      var masters = null;
+      for (var i=0;i<events.length;i++) { if (/masters/i.test(events[i].name)){masters=events[i];break;} }
+      if (!masters) masters = events[0];
+      var competitors = (masters && masters.competitions && masters.competitions[0] && masters.competitions[0].competitors) || [];
+      var scores = {};
+      for (var j=0;j<competitors.length;j++) {
+        var c = competitors[j];
+        var rawName = (c.athlete && c.athlete.displayName) || '';
+        var key = normalizeKey(rawName);
+        var scoreStr = (c.score && (c.score.displayValue || c.score.value)) || null;
+        var score = parseScore(scoreStr);
+        var statusName = (c.status && c.status.type && c.status.type.name) || '';
+        var thru = (c.status && (c.status.thru || c.status.period)) || '';
+        var isCut = /cut/i.test(statusName), isWD = /wd|withdrawn/i.test(statusName);
+        scores[key] = { score: (isCut||isWD)?null:score, thru:thru, status:isCut?'CUT':isWD?'WD':statusName, raw:rawName };
+      }
+      onScoresLoaded({ success: competitors.length > 0, scores: scores, pool: POOL });
+    })
+    .catch(function(){ onScoresFailed(); });
+}
+
+function onScoresLoaded(result) {
+  if (!result.success || !result.scores || Object.keys(result.scores).length === 0) {
+    renderPreTournament();
+    setStatus('pre','STARTS APRIL 9');
+    return;
+  }
+  playerScores = result.scores;
+  isLive = true;
+  setStatus('live','LIVE · ' + new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+  renderAll();
+}
+
+function onScoresFailed() {
+  renderPreTournament();
+  setStatus('pre','STARTS APRIL 9');
+}
+
+// ── SCORE HELPERS ──
+function getScore(name) {
+  return playerScores[normalizeKey(name)] || null;
+}
+
+// Returns {counting: [top 3 sorted], benched: [worst]}
+// If no live scores, treat all as counting with null scores
+function splitPlayers(players) {
+  var scored = players.map(function(p) {
+    var d = getScore(p);
+    var s = (d && d.status !== 'CUT' && d.status !== 'WD' && d.score !== null) ? d.score : null;
+    return { name:p, data:d, score:s };
+  });
+
+  if (!isLive) {
+    // No scores yet: can't determine bench, grey last in list order
+    var cnt = scored.slice(0,3), bnch = scored.slice(3);
+    return { counting: cnt, benched: bnch };
+  }
+
+  // Sort by score asc (best = lowest), nulls go to worst
+  var sorted = scored.slice().sort(function(a,b) {
+    if (a.score===null && b.score===null) return 0;
+    if (a.score===null) return 1;
+    if (b.score===null) return -1;
+    return a.score - b.score;
+  });
+  return { counting: sorted.slice(0,3), benched: sorted.slice(3) };
+}
+
+function ownerCountingTotal(players) {
+  var split = splitPlayers(players);
+  var total = 0;
+  split.counting.forEach(function(p) { if (p.score !== null) total += p.score; });
+  return total;
+}
+
+// ── FORMAT ──
+function fmtScore(score, status) {
+  if (status==='CUT') return {text:'CUT', cls:'over'};
+  if (status==='WD')  return {text:'WD',  cls:'even'};
+  if (score===null||score===undefined) return {text:'–', cls:'dash'};
+  if (score===0) return {text:'E', cls:'even'};
+  if (score<0)   return {text:''+score, cls:'under'};
+  return {text:'+'+score, cls:'over'};
+}
+
+function setStatus(type, text) {
+  var dot = document.getElementById('statusDot');
+  var pill = document.getElementById('statusPill');
+  var txt = document.getElementById('statusText');
+  dot.className = 'dot ' + type;
+  pill.className = 'status-pill ' + type;
+  txt.textContent = text;
+}
+
+// ── RENDER POOL ──
+function renderAll() {
+  renderPool();
+  renderPower();
+}
+
+function renderPool() {
+  var grid = document.getElementById('poolGrid');
+  var loading = document.getElementById('loadingPool');
+  loading.style.display = 'none';
+  grid.style.display = 'grid';
+
+  var entries = POOL.map(function(e) {
+    return { owner:e.owner, players:e.players, total:ownerCountingTotal(e.players) };
+  }).sort(function(a,b){ return a.total - b.total; });
+
+  var html = '';
+  entries.forEach(function(entry, i) {
+    var split = splitPlayers(entry.players);
+    var allPlayers = split.counting.concat(split.benched);
+    var benchedNames = split.benched.map(function(p){return p.name;});
+    var tot = fmtScore(entry.total, '');
+    var isLeader = (i===0);
+    var rankClass = i===0?'r1':i===1?'r2':i===2?'r3':'';
+
+    html += '<div class="pool-card' + (isLeader?' is-leader':'') + '" style="animation-delay:' + (i*0.05) + 's">';
+    if (isLeader) html += '<div class="leader-crown">⛳ LEADING</div>';
+    html += '<div class="card-header">';
+    html += '<div><span class="owner-rank ' + rankClass + '">#' + (i+1) + '</span><span class="owner-name">' + entry.owner + '</span></div>';
+    html += '<div class="owner-total ' + tot.cls + '">' + tot.text + '</div>';
+    html += '</div>';
+    html += '<div class="players-list">';
+
+    // Always show in original order but flag bench
+    entry.players.forEach(function(pname) {
+      var isBenched = benchedNames.indexOf(pname) >= 0;
+      var d = getScore(pname);
+      var sc = fmtScore(d ? d.score : null, d ? d.status : '');
+      var thru = (d && d.thru) ? '<span class="player-thru">' + d.thru + '</span>' : '';
+      var badge = '';
+      if (d && d.status==='CUT') badge = '<span class="badge cut">CUT</span>';
+      if (d && d.status==='WD')  badge = '<span class="badge wd">WD</span>';
+
+      html += '<div class="player-row' + (isBenched?' benched':'') + '">';
+      html += '<span class="player-name">' + pname + '</span>';
+      html += '<span class="player-meta">';
+      html += badge + thru;
+      if (!isBenched) {
+        html += '<span class="player-score ' + sc.cls + '">' + sc.text + '</span>';
+      } else {
+        html += '<span class="bench-label">BENCH</span>';
+        html += '<span class="player-score ' + sc.cls + '" style="opacity:0.35">' + sc.text + '</span>';
+      }
+      html += '</span>';
+      html += '</div>';
+    });
+
+    html += '</div></div>';
+  });
+
+  grid.innerHTML = html;
+}
+
+// ── RENDER POWER RANKINGS ──
+function renderPower() {
+  var list = document.getElementById('powerList');
+  var entries = POOL.map(function(e) {
+    return { owner:e.owner, players:e.players, total:ownerCountingTotal(e.players), split:splitPlayers(e.players) };
+  }).sort(function(a,b){ return a.total - b.total; });
+
+  // Compute moves vs last render
+  var currentRanks = {};
+  entries.forEach(function(e,i){ currentRanks[e.owner] = i+1; });
+  var moves = {};
+  if (lastPowerRanks) {
+    entries.forEach(function(e) {
+      var prev = lastPowerRanks[e.owner];
+      var curr = currentRanks[e.owner];
+      moves[e.owner] = prev ? prev - curr : 0; // positive = moved up
+    });
+  }
+  lastPowerRanks = currentRanks;
+
+  var html = '';
+  entries.forEach(function(entry, i) {
+    var pClass = i===0?'p1':i===1?'p2':i===2?'p3':'';
+    var tot = fmtScore(entry.total, '');
+    var move = moves[entry.owner] || 0;
+    var moveBadge = '';
+    if (move > 0) moveBadge = '<span class="move-badge move-up">▲ ' + move + '</span>';
+    else if (move < 0) moveBadge = '<span class="move-badge move-down">▼ ' + Math.abs(move) + '</span>';
+    else if (lastPowerRanks && Object.keys(lastPowerRanks).length > 1) moveBadge = '<span class="move-badge move-same">—</span>';
+
+    html += '<div class="power-row ' + pClass + '" style="animation-delay:' + (i*0.06) + 's">';
+    html += '<div class="power-rank-num">' + (i+1) + '</div>';
+    html += '<div class="power-info">';
+    html += '<div style="display:flex;align-items:center;gap:10px;">';
+    html += '<div class="power-owner">' + entry.owner + '</div>';
+    html += moveBadge;
+    html += '</div>';
+    html += '<div class="power-players">';
+
+    // Counting players first, then benched
+    entry.split.counting.forEach(function(p) {
+      var sc = fmtScore(p.score, p.data ? p.data.status : '');
+      html += '<span class="power-player-chip counting">';
+      html += '<span style="color:#b8ccba">' + shortName(p.name) + '</span>';
+      html += '<span class="chip-score ' + sc.cls + '">' + sc.text + '</span>';
+      html += '</span>';
+    });
+    entry.split.benched.forEach(function(p) {
+      var sc = fmtScore(p.score, p.data ? p.data.status : '');
+      html += '<span class="power-player-chip benched">';
+      html += '<span>' + shortName(p.name) + '</span>';
+      html += '<span class="chip-score ' + sc.cls + '">' + sc.text + '</span>';
+      html += '</span>';
+    });
+
+    html += '</div></div>';
+    html += '<div class="power-right">';
+    html += '<div class="power-total ' + tot.cls + '">' + tot.text + '</div>';
+    html += '<div class="power-trend">TOP 3 ONLY</div>';
+    html += '</div>';
+    html += '</div>';
+  });
+
+  list.innerHTML = html;
+}
+
+function shortName(full) {
+  var parts = full.split(' ');
+  if (parts.length <= 1) return full;
+  return parts[0][0] + '. ' + parts.slice(1).join(' ');
+}
+
+// ── PRE-TOURNAMENT ──
+function renderPreTournament() {
+  var loading = document.getElementById('loadingPool');
+  var grid = document.getElementById('poolGrid');
+  loading.style.display = 'none';
+  grid.style.display = 'grid';
+
+  // Countdown
+  var target = new Date('2026-04-09T08:00:00-04:00');
+  var now = new Date();
+  var diff = Math.max(0, target - now);
+  var days = Math.floor(diff / 86400000);
+  var hrs  = Math.floor((diff % 86400000) / 3600000);
+  var mins = Math.floor((diff % 3600000)  / 60000);
+
+  // Add countdown banner before grid
+  var banner = document.createElement('div');
+  banner.className = 'pre-card';
+  banner.style.gridColumn = '1 / -1';
+  banner.innerHTML =
+    '<div class="big-date">April 9 – 12</div>' +
+    '<div class="big-sub">Augusta National Golf Club</div>' +
+    '<div class="countdown">Tee off in ' + days + 'd ' + hrs + 'h ' + mins + 'm</div>';
+  grid.insertBefore(banner, grid.firstChild);
+
+  // Render cards with dashes
+  POOL.forEach(function(entry, i) {
+    var card = document.createElement('div');
+    card.className = 'pool-card';
+    card.style.animationDelay = (i * 0.05) + 's';
+    var pHtml = entry.players.map(function(p, pi) {
+      return '<div class="player-row' + (pi===3?' benched':'') + '">' +
+        '<span class="player-name">' + p + '</span>' +
+        (pi===3 ? '<span class="bench-label">BENCH</span>' : '') +
+        '<span class="player-score dash">–</span>' +
+        '</div>';
+    }).join('');
+    card.innerHTML =
+      '<div class="card-header">' +
+        '<span class="owner-name">' + entry.owner + '</span>' +
+        '<span class="owner-total dash">–</span>' +
+      '</div>' +
+      '<div class="players-list">' + pHtml + '</div>';
+    grid.appendChild(card);
+  });
+
+  // Power rankings pre-state
+  var powerList = document.getElementById('powerList');
+  var preHtml = '';
+  POOL.forEach(function(entry, i) {
+    preHtml += '<div class="power-row" style="animation-delay:' + (i*0.05) + 's">' +
+      '<div class="power-rank-num">' + (i+1) + '</div>' +
+      '<div class="power-info"><div class="power-owner">' + entry.owner + '</div>' +
+      '<div class="power-players">' +
+        entry.players.map(function(p, pi) {
+          return '<span class="power-player-chip' + (pi===3?' benched':'') + '">' + shortName(p) + ' <span class="chip-score dash">–</span></span>';
+        }).join('') +
+      '</div></div>' +
+      '<div class="power-right"><div class="power-total dash">–</div><div class="power-trend">AWAITING TEE OFF</div></div>' +
+      '</div>';
+  });
+  powerList.innerHTML = preHtml;
+}
+
+// ── TAB SWITCH ──
+function switchTab(name, el) {
+  document.querySelectorAll('.pane').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.getElementById('pane-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── INIT ──
+loadScores();
+// Auto-refresh every 3 min if live
+setInterval(function() {
+  if (isLive) loadScores();
+}, 180000);
+</script>
+</body>
+</html>
